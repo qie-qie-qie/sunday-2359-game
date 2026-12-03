@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#100d1b">
 <meta name="description" content="在清华园安排一周日程，打倒作业小怪，在周日 23:59 前完成提交。">
 <title>周日23:59 · 清华园时间规划游戏</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=5">
 <link rel="stylesheet" href="battle.css?v=4">
-<script defer src="story.js?v=3"></script>
-<script defer src="battle.js?v=4"></script>
-<script defer src="game.js?v=3"></script>
+<script defer src="story.js?v=5"></script>
+<script defer src="battle.js?v=5"></script>
+<script defer src="game.js?v=5"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbol-bank" aria-hidden="true">
@@ -47,13 +47,16 @@
     </div>
     <section class="scene morning" id="scene" aria-label="剧情场景">
       <div class="scene-meta"><span><svg class="icon"><use href="#pin"/></svg><span id="place"></span></span><time id="time"></time></div>
-      <div class="dialogue-wrap">
-        <div class="speaker" id="speaker">我的独白</div>
-        <div class="dialogue" id="dialogue" aria-live="polite"></div>
+      <div class="dialogue" id="dialogue-card">
+        <div class="dialogue-live" aria-live="polite" aria-atomic="true">
+          <div class="speaker" id="speaker"></div>
+          <div class="dialogue-copy" id="dialogue"></div>
+        </div>
+        <button class="dialogue-next" id="dialogue-next" hidden>继续对话</button>
       </div>
     </section>
     <section class="decision" id="decision" aria-label="剧情选择">
-      <div class="decision-head"><h2 id="decision-title">接下来，怎么安排？</h2><span id="decision-hint">选择将影响角色属性</span></div>
+      <div class="decision-head"><h2 id="decision-title" tabindex="-1">接下来，怎么安排？</h2><span id="decision-hint">选择将影响角色属性</span></div>
       <div id="choices" class="choices"></div>
     </section>
   </div>

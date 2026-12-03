@@ -50,12 +50,17 @@ h1:focus { outline: none }
 .scene-meta > * { display: inline-flex; align-items: center; gap: 6px; color: #f4e9fc; background: #1b1526dc; border: 1px solid #c6aed25c; border-radius: 6px; padding: .43rem .64rem; font-size: .875rem; backdrop-filter: blur(10px) }
 .scene-meta .icon { color: #e9c591 }
 .scene-meta time { color: #eac797; font-variant-numeric: tabular-nums }
-.dialogue-wrap { margin: 118px 24px 21px }
-.speaker { display: inline-flex; padding: .37rem 1rem; border-radius: 8px 8px 0 0; background: #4e3567; color: #f3dcff; border: 1px solid #a582bd91; border-bottom: 0; font-size: .875rem; letter-spacing: .12em; }
-.dialogue { min-height: 128px; padding: .95rem 1.12rem; border: 1px solid #a18ab074; border-radius: 0 10px 10px 10px; background: linear-gradient(116deg,#21152eef,#1a1229e3); backdrop-filter: blur(10px); font-size: 1rem; line-height: 1.78; letter-spacing: .02em }
+.dialogue { position: relative; min-height: 157px; margin: 118px 24px 21px; padding: .9rem 1.1rem; border: 1px solid #a18ab095; border-radius: 10px; background: linear-gradient(115deg,#251833f5,#171020ed); backdrop-filter: blur(10px); font-size: 1rem; line-height: 1.72; letter-spacing: .02em }
+.dialogue[data-tone="notice"] { border-color: #b9a279 }
+.speaker { display: inline-flex; align-items: center; min-height: 26px; margin-bottom: .45rem; padding: 0 .65rem; border: 1px solid #9e78bd9e; border-radius: 5px; background: #4e3567; color: #f3dcff; font-size: .875rem; letter-spacing: .1em }
+.dialogue[data-tone="narration"] .speaker { background: #352742; color: #eddfed }
+.dialogue[data-tone="notice"] .speaker { background: #463927; border-color: #94734e; color: #f8dfb6 }
+.dialogue[data-tone="thought"] .dialogue-copy { color: #f1dcff }
+.dialogue-next { min-height: 44px; display: block; margin: .35rem 0 0 auto; padding: .3rem .7rem; border: 1px solid #9873b3; border-radius: 6px; background: #3a284c; color: #f3e6fa; font-size: .875rem }
+.dialogue-next:hover { background: #55366d }
+.dialogue-next[hidden] { display: none }
 .dialogue p { margin: 0 }
 .dialogue p + p { margin-top: .32rem }
-.dialogue .thought { color: #e8d2fa }
 .decision { margin-top: 17px; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); padding: 15px 17px 17px }
 .decision-head { display: flex; flex-wrap: wrap; gap: .2rem .75rem; justify-content: space-between; align-items: baseline; margin: 0 1px 10px }
 .decision-head h2, .side-heading h2 { font-size: 1rem; margin: 0; letter-spacing: .055em }
@@ -108,7 +113,7 @@ dialog::backdrop { background: #0b0714c2; backdrop-filter: blur(4px) }
   .header-inner, .layout, .footer { width: calc(100% - 42px) }
   .layout { gap: 15px }
   .scene { min-height: 405px }
-  .dialogue-wrap { margin-inline: 14px }
+  .dialogue { margin-inline: 14px }
 }
 @media (max-width: 720px) {
   .header-inner, .layout, .footer { width: calc(100% - 28px) }
@@ -125,8 +130,7 @@ dialog::backdrop { background: #0b0714c2; backdrop-filter: blur(4px) }
   .chapter-bar { margin-bottom: 13px }
   .scene { min-height: 355px }
   .scene-meta { padding: 13px 11px 0 }
-  .dialogue-wrap { margin: 105px 10px 10px }
-  .dialogue { padding: .7rem .8rem; min-height: 0 }
+  .dialogue { margin: 94px 10px 10px; padding: .7rem .8rem; min-height: 151px }
   .decision { margin-top: 11px; padding: 12px 10px }
   .sidebar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px }
   .side-card { padding: 12px 9px }

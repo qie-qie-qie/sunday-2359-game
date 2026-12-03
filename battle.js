@@ -97,7 +97,7 @@ const openDeadlineBattle = (() => {
     cancelAnimationFrame(frame);
     run.phase = 'result';
     const title = won ? '提交成功' : '挑战未完成';
-    const copy = won ? '三波作业小怪全部击倒，四门课的作业已提交。' : reason;
+    const copy = won ? '三波作业小怪全部击倒，四门课的作业已提交。' : reason + run.failureConsequence;
     run.onResult(won);
     showMessage(title, copy, '返回剧情', () => {
       closeBattle();
@@ -267,7 +267,7 @@ const openDeadlineBattle = (() => {
     setEffect('hit', .42);
     showFeedback('被' + courses[monster.course] + '命中，生命 −1。', 'hit');
     updateHUD();
-    if (run.health === 0) finish(false, '生命耗尽，提交窗口仍显示作业未完成。');
+    if (run.health === 0) finish(false, '生命耗尽。');
   }
 
   function tick(now) {
@@ -311,7 +311,7 @@ const openDeadlineBattle = (() => {
     run.phase = 'paused';
     cancelAnimationFrame(frame);
     showMessage('挑战已暂停', '继续当前战斗，或放弃这次提交机会。', '继续挑战', play, '放弃挑战',
-      () => finish(false, '挑战提前结束，这次没有交上作业。'));
+      () => finish(false, '挑战提前结束。'));
     main.focus();
   }
 
@@ -353,16 +353,18 @@ const openDeadlineBattle = (() => {
 
   return (scene, onResult) => {
     if (deadlineBattle.open) return;
+    const final = scene.deadline === 'final';
+    const failureConsequence = final ? '这批作业记为未提交，平时分扣 ' + deadlinePenalty + ' 分。' :
+      '周日 23:59 还有最后一次提交机会。';
     run = {
-      phase: 'ready', onResult, time: 0, kills: 0, health: maxHealth, lane: 1, direction: 1,
+      phase: 'ready', onResult, failureConsequence, time: 0, kills: 0, health: maxHealth, lane: 1, direction: 1,
       attackReady: 0, dodgeReady: 0, skillReady: 0, dodgeUntil: 0, guardUntil: 0, effectUntil: 0,
     };
     prepareWave(0, 0);
     updateHUD();
-    const final = scene.deadline === 'final';
     element('battle-date').textContent = final ? '周日 23:59 · 最后提交' : '周三 · 提前提交';
     showMessage('击退三波作业小怪',
-      '普攻可命中同列亮框的小怪。看到地面预警就换列或闪避。技能「清空待办」打击全场，冷却 ' + skillCooldown + ' 秒。',
+      '普攻可命中同列亮框的小怪。看到地面预警就换列或闪避。技能「清空待办」打击全场，冷却 ' + skillCooldown + ' 秒。如果没能打完，' + failureConsequence,
       '开始挑战', play, '返回选项', closeBattle);
     deadlineBattle.showModal();
     main.focus();

@@ -14,6 +14,10 @@ function choiceFor(scene, pick) {
   return pick === failedBattle ? scene?.failure : scene?.choices[pick];
 }
 
+function lastDialogueStep(scene) {
+  return scene.cue ? 2 : 1;
+}
+
 function readSave() {
   try {
     const value = JSON.parse(localStorage.getItem(storageKey));
@@ -28,17 +32,22 @@ function readSave() {
       const scenes = storyFor(edition, picks);
       const valid = picks.length <= scenes.length && picks.every((pick, i) =>
         (Number.isInteger(pick) || pick === failedBattle) && Boolean(choiceFor(scenes[i], pick)));
+      const reviewing = valid && picks.length > 0 && value.reviewing === true;
+      const scene = valid && !reviewing ? scenes[picks.length] : undefined;
+      const dialogueStep = scene && Number.isInteger(value.dialogueStep)
+        ? Math.max(0, Math.min(lastDialogueStep(scene), value.dialogueStep)) : 0;
       return {
         edition: valid ? edition : 'deadline',
         picks: valid ? picks : [],
-        reviewing: valid && picks.length > 0 && value.reviewing === true,
+        reviewing,
+        dialogueStep,
         unlocked,
       };
     }
   } catch {
     // The current playthrough still works when the browser blocks storage.
   }
-  return { edition: 'deadline', picks: [], reviewing: false, unlocked: [] };
+  return { edition: 'deadline', picks: [], reviewing: false, dialogueStep: 0, unlocked: [] };
 }
 
 let state = readSave();
@@ -112,14 +121,44 @@ function renderTimeline(scenes, chapter, completed) {
   }).join('');
 }
 
-function showScene(scene, chapter, total, reviewing) {
+function showScene(scene, chapter, total) {
   get('chapter-title').textContent = scene.title;
   get('chapter-count').textContent = scene.day + ' · ' + String(chapter + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
   get('scene').className = 'scene ' + scene.art;
   get('place').textContent = scene.place;
   get('time').textContent = scene.time;
   get('time').dateTime = scene.time;
-  get('speaker').textContent = reviewing ? '选择之后' : '我的独白';
+}
+
+function showSpeaker(name, tone) {
+  get('speaker').textContent = name;
+  get('dialogue-card').dataset.tone = tone;
+}
+
+function renderDialogue(scene, scenes) {
+  const notes = Object.entries(scene.notes ?? {}).map(([id, options]) => {
+    const previousChapter = scenes.findIndex(entry => entry.id === id);
+    return options[state.picks[previousChapter]];
+  }).filter(Boolean);
+  const lines = [{ speaker: '旁白', text: [scene.lines[0], ...notes].join(' '), tone: 'narration' }];
+  if (scene.cue) lines.push({ ...scene.cue, tone: 'notice' });
+  lines.push({ speaker: '我', text: scene.lines[1], tone: 'thought' });
+
+  const line = lines[state.dialogueStep];
+  showSpeaker(line.speaker, line.tone);
+  get('dialogue').textContent = line.text;
+  const ready = state.dialogueStep === lastDialogueStep(scene);
+  get('dialogue-next').hidden = ready;
+  get('decision').hidden = !ready;
+  if (!ready) return;
+
+  get('decision-title').textContent = '接下来，怎么安排？';
+  get('decision-hint').textContent = scene.deadline ? '完成 DDL 将进入打怪挑战' : '选择将影响角色属性';
+  get('choices').innerHTML = scene.choices.map(([label], i) =>
+    '<button class="choice' + (scene.deadline && i === 0 ? ' deadline-choice' : '') + '" data-choice="' + i + '" aria-keyshortcuts="' + keys[i] + '">' +
+    '<span class="choice-key" aria-hidden="true">' + keys[i] + '</span><span>' + label + '</span>' +
+    (scene.deadline && i === 0 ? icon('zap') : '') + '</button>'
+  ).join('');
 }
 
 function renderEnding(stats, total) {
@@ -127,8 +166,8 @@ function renderEnding(stats, total) {
   const newEdition = state.edition === 'deadline';
   const setting = newEdition ? { art: 'night', place: '清华园 · 宿舍书桌', time: '23:59' } :
     { art: 'lake', place: '清华园 · 荷塘', time: '23:00' };
-  showScene({ title: '一周结束', day: '结局', ...setting }, total - 1, total, false);
-  get('speaker').textContent = '本周称号';
+  showScene({ title: '一周结束', day: '结局', ...setting }, total - 1, total);
+  showSpeaker('本周称号', 'ending');
   get('dialogue').innerHTML = '<p class="ending-title">' + ending.title + '</p><p>' + ending.line + '</p>';
   get('decision-title').textContent = '本周日程已结算';
   get('decision-hint').textContent = '称号已收录至成就图鉴';
@@ -150,19 +189,22 @@ function render() {
   const stats = getStats(state.picks, scenes);
   const previous = state.reviewing ? getStats(state.picks.slice(0, -1), scenes) : stats;
   const changes = stats.map((value, i) => value - previous[i]);
+  get('dialogue-next').hidden = true;
+  get('decision').hidden = false;
 
   if (finished) {
     renderEnding(stats, scenes.length);
   } else {
     const scene = scenes[chapter];
-    showScene(scene, chapter, scenes.length, state.reviewing);
+    showScene(scene, chapter, scenes.length);
     if (state.reviewing) {
       const [choice, , reaction] = choiceFor(scene, state.picks[chapter]);
       const summary = changes.flatMap((change, i) => change ? [attributes[i].name + ' ' + formatDelta(change)] : []);
       if (scene.deadline === 'final' && assignmentStatus() === 'missed') summary.push('平时分 −' + deadlinePenalty);
       const next = scenes[chapter + 1];
       const nextLabel = !next ? '查看本周称号' : next.day === scene.day ? '继续' + scene.day : '进入' + next.day;
-      get('dialogue').innerHTML = '<p>' + reaction + '</p>';
+      showSpeaker('选择之后', 'narration');
+      get('dialogue').textContent = reaction;
       get('decision-title').textContent = '这次的选择';
       get('decision-hint').textContent = '';
       get('choices').innerHTML = '<div class="outcome">' + choice + '<br><span>' +
@@ -171,19 +213,7 @@ function render() {
         nextLabel + '</button></div>';
       get('continue').addEventListener('click', advance);
     } else {
-      const notes = Object.entries(scene.notes ?? {}).map(([id, options]) => {
-        const previousChapter = scenes.findIndex(entry => entry.id === id);
-        return options[state.picks[previousChapter]];
-      }).filter(Boolean);
-      const description = [scene.lines[0], ...notes].join(' ');
-      get('dialogue').innerHTML = '<p>' + description + '</p><p class="thought">' + scene.lines[1] + '</p>';
-      get('decision-title').textContent = '接下来，怎么安排？';
-      get('decision-hint').textContent = scene.deadline ? '完成 DDL 将进入打怪挑战' : '选择将影响角色属性';
-      get('choices').innerHTML = scene.choices.map(([label], i) =>
-        '<button class="choice' + (scene.deadline && i === 0 ? ' deadline-choice' : '') + '" data-choice="' + i + '" aria-keyshortcuts="' + keys[i] + '">' +
-        '<span class="choice-key" aria-hidden="true">' + keys[i] + '</span><span>' + label + '</span>' +
-        (scene.deadline && i === 0 ? icon('zap') : '') + '</button>'
-      ).join('');
+      renderDialogue(scene, scenes);
     }
   }
   showStats(stats, changes);
@@ -192,9 +222,19 @@ function render() {
   get('collection-count').textContent = state.unlocked.length + ' / ' + endings.length;
 }
 
+function advanceDialogue() {
+  const scenes = currentStory();
+  const scene = scenes[state.picks.length];
+  if (state.reviewing || !scene || state.dialogueStep >= lastDialogueStep(scene)) return;
+  state.dialogueStep++;
+  save();
+  renderDialogue(scene, scenes);
+  if (state.dialogueStep === lastDialogueStep(scene)) get('decision-title').focus({ preventScroll: true });
+}
+
 function choose(index) {
   const scene = currentStory()[state.picks.length];
-  if (state.reviewing || !scene || deadlineBattle.open) return;
+  if (state.reviewing || !scene?.choices[index] || deadlineBattle.open || state.dialogueStep !== lastDialogueStep(scene)) return;
   if (scene.deadline && index === 0) {
     openDeadlineBattle(scene, won => recordChoice(won ? index : failedBattle));
     return;
@@ -205,6 +245,7 @@ function choose(index) {
 function recordChoice(pick) {
   state.picks.push(pick);
   state.reviewing = true;
+  state.dialogueStep = 0;
   save();
   render();
   get('continue').focus({ preventScroll: true });
@@ -230,7 +271,7 @@ function advance() {
 
 function resetWeek() {
   if (modal.open) modal.close();
-  state = { ...state, edition: 'deadline', picks: [], reviewing: false };
+  state = { ...state, edition: 'deadline', picks: [], reviewing: false, dialogueStep: 0 };
   save();
   render();
   focusChapter();
@@ -254,6 +295,7 @@ function showCollection() {
     }).join('') + '</div>');
 }
 
+get('dialogue-next').addEventListener('click', advanceDialogue);
 get('choices').addEventListener('click', event => {
   const choice = event.target.closest('[data-choice]');
   if (choice) choose(Number(choice.dataset.choice));
