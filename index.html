@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100d1b">
+<meta name="description" content="在清华园安排一周日程，打倒作业小怪，在周日 23:59 前完成提交。">
+<title>周日23:59 · 清华园时间规划游戏</title>
+<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="battle.css?v=4">
+<script defer src="story.js?v=3"></script>
+<script defer src="battle.js?v=4"></script>
+<script defer src="game.js?v=3"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbol-bank" aria-hidden="true">
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 1.5M12 1v2m0 18v2M1 12h2m18 0h2"/></symbol>
+<symbol id="trophy" viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 0 1-8 0V4ZM8 6H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v5m-4 1h8"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1.6 6.3M4 5v6h6"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M18 10c0 4-6 10-6 10s-6-6-6-10a6 6 0 1 1 12 0Z"/><circle cx="12" cy="10" r="1.6"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6v14m0-14C9 4 6 4 3 5v13c3-1 6-1 9 2 3-3 6-3 9-2V5c-3-1-6-1-9 1Z"/></symbol>
+<symbol id="zap" viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 9-12h-6l0-8Z"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20 15a8.5 8.5 0 1 1-11-11A8 8 0 0 0 20 15Z"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".7"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="15" rx="2"/><path d="M8 3v6m8-6v6M4 11h16"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m6 12 4 4 8-8"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="10" rx="2"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</svg>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon"><svg class="icon"><use href="#clock"/></svg></div>
+      <div><div class="brand-name">周日23:59</div><div class="brand-sub" lang="en">SUNDAY DEADLINE</div></div>
+    </div>
+    <nav aria-label="游戏菜单">
+      <button class="nav-button" id="collection"><svg class="icon"><use href="#trophy"/></svg><span>成就图鉴</span><span id="collection-count" class="nav-count"></span></button>
+      <button class="nav-button reset" id="restart"><svg class="icon"><use href="#back"/></svg><span>重新开始</span></button>
+    </nav>
+  </div>
+</header>
+<main class="layout">
+  <div class="game">
+    <div class="chapter-bar">
+      <div><p class="eyebrow"><span></span> 清华园 · 学期第九周</p><h1 id="chapter-title" tabindex="-1">早八倒计时</h1></div>
+      <p class="chapter-count" id="chapter-count"></p>
+    </div>
+    <section class="scene morning" id="scene" aria-label="剧情场景">
+      <div class="scene-meta"><span><svg class="icon"><use href="#pin"/></svg><span id="place"></span></span><time id="time"></time></div>
+      <div class="dialogue-wrap">
+        <div class="speaker" id="speaker">我的独白</div>
+        <div class="dialogue" id="dialogue" aria-live="polite"></div>
+      </div>
+    </section>
+    <section class="decision" id="decision" aria-label="剧情选择">
+      <div class="decision-head"><h2 id="decision-title">接下来，怎么安排？</h2><span id="decision-hint">选择将影响角色属性</span></div>
+      <div id="choices" class="choices"></div>
+    </section>
+  </div>
+  <aside class="sidebar" aria-label="本周状态">
+    <section class="side-card">
+      <div class="side-heading"><span class="side-icon"><svg class="icon"><use href="#target"/></svg></span><div><h2>角色属性</h2><p>每次选择都会改变状态</p></div></div>
+      <div id="stats" class="stats" aria-live="polite"></div>
+      <div id="assignment" class="assignment" aria-live="polite" hidden></div>
+    </section>
+    <section class="side-card week">
+      <div class="side-heading"><span class="side-icon"><svg class="icon"><use href="#calendar"/></svg></span><div><h2>本周日程</h2><p id="week-progress"></p></div></div>
+      <ol id="timeline" class="timeline"></ol>
+    </section>
+  </aside>
+</main>
+<footer class="footer"><span>周日23:59</span><span>原创互动剧情 · 虚构校园故事</span></footer>
+<dialog id="modal" aria-labelledby="modal-title"><div class="modal-content">
+  <button class="close-button" aria-label="关闭" id="close-modal"><svg class="icon"><use href="#close"/></svg></button>
+  <p class="eyebrow" id="modal-kicker"></p><h2 id="modal-title"></h2><div id="modal-body"></div>
+</div></dialog>
+<dialog id="ddl-battle" aria-labelledby="battle-title">
+  <div class="battle-panel">
+    <header class="battle-header">
+      <div><p class="eyebrow" id="battle-date"></p><h2 id="battle-title">DDL 作战</h2></div>
+      <div class="battle-time"><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><span>剩余时间</span><strong id="battle-timer"></strong></div>
+    </header>
+    <div class="battle-score">
+      <span>生命 <strong id="battle-hp"></strong></span><span>波次 <strong id="battle-wave"></strong></span><span>击倒 <strong id="battle-kills"></strong></span>
+    </div>
+    <div class="arena" id="battle-arena" aria-label="作业小怪战场">
+      <div class="arena-lanes" aria-hidden="true"></div>
+      <div class="arena-line" aria-hidden="true"><span>玩家区域</span></div>
+      <span id="battle-lane-glow" class="battle-lane-glow" aria-hidden="true" hidden></span>
+      <div id="battle-player" class="battle-player" aria-hidden="true" hidden>
+        <span class="player-head"></span><span class="player-body"><i></i><i></i><i></i><i></i><i></i></span><span class="player-caption">你</span>
+      </div>
+      <div class="battle-overlay" id="battle-overlay">
+        <div class="battle-message">
+          <div class="battle-book" aria-hidden="true"><svg class="icon"><use href="#book"/></svg></div>
+          <h3 id="battle-message-title" aria-live="polite"></h3>
+          <p id="battle-message-text"></p>
+          <div class="battle-actions"><button class="primary" id="battle-main"></button><button class="nav-button" id="battle-back">返回选项</button></div>
+        </div>
+      </div>
+    </div>
+    <p class="battle-feedback" id="battle-feedback" role="status"></p>
+    <footer class="battle-controls">
+      <div class="battle-control-buttons">
+        <button class="nav-button" id="battle-left" aria-keyshortcuts="A ArrowLeft" disabled>左移 <span class="battle-key" aria-hidden="true">A</span></button>
+        <button class="nav-button" id="battle-right" aria-keyshortcuts="D ArrowRight" disabled>右移 <span class="battle-key" aria-hidden="true">D</span></button>
+        <button class="nav-button" id="battle-attack" aria-keyshortcuts="J Space" disabled>攻击 <span class="battle-key" aria-hidden="true">J</span></button>
+        <button class="nav-button" id="battle-dodge" aria-keyshortcuts="K" disabled>闪避 <span class="battle-key" aria-hidden="true">K</span></button>
+        <button class="nav-button" id="battle-skill" aria-keyshortcuts="L" disabled>技能 <span class="battle-key" aria-hidden="true">L</span></button>
+        <button class="nav-button" id="battle-pause" disabled>暂停</button>
+      </div>
+      <p>点击战场可换列，也可以用战斗按钮或键盘操作。</p>
+    </footer>
+  </div>
+</dialog>
+</body>
+</html>
