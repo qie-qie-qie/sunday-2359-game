@@ -1,6 +1,9 @@
 const storageKey = 'before-eight-v1';
 const get = id => document.getElementById(id);
 const modal = get('modal');
+const weekSetup = get('week-setup');
+const romanceNotice = get('romance-notice');
+const sideDialog = get('side-story');
 const keys = ['1', '2', '3'];
 const icon = name => '<svg class="icon" aria-hidden="true"><use href="#' + name + '"/></svg>';
 
@@ -42,12 +45,13 @@ function readSave() {
         reviewing,
         dialogueStep,
         unlocked,
+        side: readSideWeek(valid ? value.side : null, valid && (picks.length > 0 || dialogueStep > 0)),
       };
     }
   } catch {
     // The current playthrough still works when the browser blocks storage.
   }
-  return { edition: 'deadline', picks: [], reviewing: false, dialogueStep: 0, unlocked: [] };
+  return { edition: 'deadline', picks: [], reviewing: false, dialogueStep: 0, unlocked: [], side: emptySideWeek() };
 }
 
 let state = readSave();
@@ -181,6 +185,84 @@ function renderEnding(stats, total) {
   get('ending-collection').addEventListener('click', showCollection);
 }
 
+function setDialogOpen(dialog, shown) {
+  if (shown && !dialog.open) dialog.showModal();
+  if (!shown && dialog.open) dialog.close();
+}
+
+function renderSideStory(day) {
+  const { id, node } = state.side.active;
+  const story = sideStories.get(id);
+  const beat = story.nodes[node];
+  sideDialog.className = 'side-story ' + story.art;
+  get('side-kicker').textContent = day + ' · ' + story.kind;
+  get('side-title').textContent = story.title;
+  get('side-place').textContent = story.place;
+  get('side-speaker').textContent = beat.speaker;
+  get('side-copy').replaceChildren(...(beat.paragraphs ?? [beat.text]).map(text => {
+    const paragraph = document.createElement('p');
+    if (text.startsWith('【') && text.endsWith('】')) paragraph.className = 'side-subheading';
+    paragraph.textContent = text;
+    return paragraph;
+  }));
+
+  const options = beat.choices ?? [{ label: beat.next ? '继续阅读' : '回到本周', next: beat.next ?? '' }];
+  get('side-actions').replaceChildren(...options.map(option => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = beat.choices ? 'choice' : 'primary';
+    if (!beat.choices) button.id = 'side-continue';
+    button.textContent = option.label;
+    button.dataset.sideNext = option.next;
+    return button;
+  }));
+  setDialogOpen(sideDialog, true);
+  sideDialog.scrollTop = 0;
+  get('side-beat').focus({ preventScroll: true });
+}
+
+function renderWeekDialogs(scenes) {
+  const { side, picks, reviewing, dialogueStep } = state;
+  setDialogOpen(weekSetup, side.phase === 'choose');
+  setDialogOpen(romanceNotice, side.phase === 'notice');
+  const day = scenes[picks.length]?.day;
+  if (side.phase === 'play' && day && !reviewing && dialogueStep === 0 && scenes[picks.length - 1]?.day !== day && !side.active) {
+    const id = scheduledSideStory(side, day);
+    if (id) {
+      side.active = { id, node: sideStories.get(id).start };
+      save();
+    }
+  }
+  if (side.active) renderSideStory(day);
+  else setDialogOpen(sideDialog, false);
+}
+
+function startWeek(withRomance) {
+  if (state.side.phase !== 'choose') return;
+  state.side = startSideWeek(withRomance);
+  save();
+  render();
+  focusChapter();
+}
+
+function selectSideOption(event) {
+  const button = event.target.closest('[data-side-next]');
+  const { side } = state;
+  if (!button || !side.active) return;
+  const next = button.dataset.sideNext;
+  if (next) {
+    side.active.node = next;
+    save();
+    renderSideStory(currentStory()[state.picks.length].day);
+    return;
+  }
+  side.completed.push(side.active.id);
+  side.active = null;
+  save();
+  renderWeekDialogs(currentStory());
+  focusChapter();
+}
+
 function render() {
   const scenes = currentStory();
   const count = state.picks.length;
@@ -220,12 +302,13 @@ function render() {
   showAssignment();
   renderTimeline(scenes, finished ? -1 : chapter, count);
   get('collection-count').textContent = state.unlocked.length + ' / ' + endings.length;
+  renderWeekDialogs(scenes);
 }
 
 function advanceDialogue() {
   const scenes = currentStory();
   const scene = scenes[state.picks.length];
-  if (state.reviewing || !scene || state.dialogueStep >= lastDialogueStep(scene)) return;
+  if (weekDialogOpen() || state.reviewing || !scene || state.dialogueStep >= lastDialogueStep(scene)) return;
   state.dialogueStep++;
   save();
   renderDialogue(scene, scenes);
@@ -234,7 +317,7 @@ function advanceDialogue() {
 
 function choose(index) {
   const scene = currentStory()[state.picks.length];
-  if (state.reviewing || !scene?.choices[index] || deadlineBattle.open || state.dialogueStep !== lastDialogueStep(scene)) return;
+  if (weekDialogOpen() || state.reviewing || !scene?.choices[index] || deadlineBattle.open || state.dialogueStep !== lastDialogueStep(scene)) return;
   if (scene.deadline && index === 0) {
     openDeadlineBattle(scene, won => recordChoice(won ? index : failedBattle));
     return;
@@ -252,8 +335,13 @@ function recordChoice(pick) {
 }
 
 function focusChapter() {
+  if (weekDialogOpen()) return;
   get('chapter-title').focus({ preventScroll: true });
   get('chapter-title').scrollIntoView({ block: 'nearest' });
+}
+
+function weekDialogOpen() {
+  return weekSetup.open || romanceNotice.open || sideDialog.open;
 }
 
 function advance() {
@@ -271,7 +359,7 @@ function advance() {
 
 function resetWeek() {
   if (modal.open) modal.close();
-  state = { ...state, edition: 'deadline', picks: [], reviewing: false, dialogueStep: 0 };
+  state = { ...state, edition: 'deadline', picks: [], reviewing: false, dialogueStep: 0, side: emptySideWeek() };
   save();
   render();
   focusChapter();
@@ -295,6 +383,19 @@ function showCollection() {
     }).join('') + '</div>');
 }
 
+get('start-with-romance').addEventListener('click', () => startWeek(true));
+get('start-without-romance').addEventListener('click', () => startWeek(false));
+get('confirm-romance').addEventListener('click', () => {
+  if (state.side.phase !== 'notice') return;
+  state.side.phase = 'play';
+  save();
+  render();
+  focusChapter();
+});
+get('side-actions').addEventListener('click', selectSideOption);
+[weekSetup, romanceNotice, sideDialog].forEach(dialog => {
+  dialog.addEventListener('cancel', event => event.preventDefault());
+});
 get('dialogue-next').addEventListener('click', advanceDialogue);
 get('choices').addEventListener('click', event => {
   const choice = event.target.closest('[data-choice]');
@@ -317,7 +418,7 @@ get('restart').addEventListener('click', () => {
 });
 get('close-modal').addEventListener('click', () => modal.close());
 document.addEventListener('keydown', event => {
-  if (modal.open || deadlineBattle.open || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (modal.open || deadlineBattle.open || weekDialogOpen() || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
   const index = keys.indexOf(event.key);
   if (index !== -1) choose(index);
 });

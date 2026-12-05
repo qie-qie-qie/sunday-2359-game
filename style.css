@@ -103,6 +103,21 @@ dialog::backdrop { background: #0b0714c2; backdrop-filter: blur(4px) }
 .modal-content { padding: 24px; position: relative }
 .modal-content h2 { margin: 0 0 .7rem; font-family: var(--serif); font-size: 1.6rem }
 .modal-content p { line-height: 1.65 }
+.week-start .modal-content { padding: clamp(22px, 5vw, 34px) }
+.week-start .actions { margin-top: 1.2rem }
+.romance-notice .modal-content { text-align: center }
+.romance-notice h2 { color: var(--gold); margin-bottom: 1.1rem; line-height: 1.5 }
+.side-story { max-width: min(680px, calc(100% - 2rem)); max-height: 88dvh; background: #1d1528 }
+.side-hero { display: flex; flex-direction: column; justify-content: end; min-height: 136px; padding: 1rem clamp(1rem, 4vw, 1.6rem); border-bottom: 1px solid #614b71; background: linear-gradient(180deg,#1b142638,#21172cf7), var(--art) var(--position,center) / cover; }
+.side-hero h2 { margin: 0; font: 700 clamp(1.45rem,4vw,2rem)/1.25 var(--serif); color: #f5e9fb }
+.side-hero > p:last-child { margin: .45rem 0 0; font-size: .875rem; color: #e4d5ea }
+.side-reading { padding: 1.05rem clamp(1rem, 4vw, 1.6rem) 1.3rem }
+.side-beat:focus { outline: none }
+.side-copy { margin-top: .2rem; color: #eee6f4; line-height: 1.8; white-space: pre-wrap }
+.side-copy p { margin: 0 0 .42rem }
+.side-copy .side-subheading { color: var(--gold); font-weight: 650; margin-top: .7rem }
+.side-actions { display: grid; gap: .55rem; justify-items: stretch; margin-top: 1rem }
+.side-actions > .primary { justify-self: end }
 .close-button { position: absolute; right: 14px; top: 14px; border: 1px solid #614d73; background: #352641; border-radius: 7px; display: grid; place-items: center; width: 40px; height: 40px }
 .achievements { display: grid; gap: .5rem }
 .achievement { border: 1px solid #4d3a5e; border-radius: 8px; background: #2b1f3a; padding: .65rem .75rem }

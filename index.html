@@ -6,11 +6,14 @@
 <meta name="theme-color" content="#100d1b">
 <meta name="description" content="在清华园安排一周日程，打倒作业小怪，在周日 23:59 前完成提交。">
 <title>周日23:59 · 清华园时间规划游戏</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <link rel="stylesheet" href="battle.css?v=4">
 <script defer src="story.js?v=5"></script>
+<script defer src="if-scenes.js?v=6"></script>
+<script defer src="campus-event.js?v=6"></script>
+<script defer src="side-story.js?v=6"></script>
 <script defer src="battle.js?v=5"></script>
-<script defer src="game.js?v=5"></script>
+<script defer src="game.js?v=6"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbol-bank" aria-hidden="true">
@@ -62,7 +65,7 @@
   </div>
   <aside class="sidebar" aria-label="本周状态">
     <section class="side-card">
-      <div class="side-heading"><span class="side-icon"><svg class="icon"><use href="#target"/></svg></span><div><h2>角色属性</h2><p>每次选择都会改变状态</p></div></div>
+      <div class="side-heading"><span class="side-icon"><svg class="icon"><use href="#target"/></svg></span><div><h2>角色属性</h2><p>随主线选择变化</p></div></div>
       <div id="stats" class="stats" aria-live="polite"></div>
       <div id="assignment" class="assignment" aria-live="polite" hidden></div>
     </section>
@@ -73,6 +76,37 @@
   </aside>
 </main>
 <footer class="footer"><span>周日23:59</span><span>原创互动剧情 · 虚构校园故事</span></footer>
+<dialog id="week-setup" class="week-start" aria-labelledby="week-setup-title">
+  <div class="modal-content">
+    <p class="eyebrow">清华园 · 新的一周</p>
+    <h2 id="week-setup-title">这周要开启恋爱 IF 线吗？</h2>
+    <p>开启后，本周随机遇到一段独立恋爱剧情。</p>
+    <div class="actions">
+      <button class="primary" id="start-with-romance">开启恋爱线</button>
+      <button class="nav-button" id="start-without-romance">不开启恋爱线</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="romance-notice" class="week-start romance-notice" aria-labelledby="romance-notice-title">
+  <div class="modal-content">
+    <h2 id="romance-notice-title">根本没有这样的大学生活！</h2>
+    <button class="primary" id="confirm-romance">开始这一周</button>
+  </div>
+</dialog>
+<dialog id="side-story" class="side-story" aria-labelledby="side-title">
+  <div class="side-hero">
+    <p class="eyebrow" id="side-kicker"></p>
+    <h2 id="side-title"></h2>
+    <p id="side-place"></p>
+  </div>
+  <div class="side-reading">
+    <div id="side-beat" class="side-beat" tabindex="-1">
+      <p id="side-speaker" class="speaker"></p>
+      <div class="side-copy" id="side-copy"></div>
+    </div>
+    <div class="side-actions" id="side-actions"></div>
+  </div>
+</dialog>
 <dialog id="modal" aria-labelledby="modal-title"><div class="modal-content">
   <button class="close-button" aria-label="关闭" id="close-modal"><svg class="icon"><use href="#close"/></svg></button>
   <p class="eyebrow" id="modal-kicker"></p><h2 id="modal-title"></h2><div id="modal-body"></div>
