@@ -20,6 +20,14 @@ function startSideWeek(withRomance, random = Math.random) {
   return { ...emptySideWeek(), phase: romance ? 'notice' : 'play', romance, encounter };
 }
 
+function isOnPreviousTail(story, node, target) {
+  while (node) {
+    if (node === target) return true;
+    node = story.nodes[node].next;
+  }
+  return false;
+}
+
 function readSidePath(story, savedPath, activeNode) {
   const path = [];
   let node = story.start;
@@ -27,10 +35,13 @@ function readSidePath(story, savedPath, activeNode) {
     path.push(node);
     if (node === activeNode) break;
     const beat = story.nodes[node];
-    // Older saves remember the current node but not which ending a completed encounter showed.
-    const savedNext = savedPath?.[path.length] ?? activeNode;
-    const branch = beat.choices?.length === 1 ? beat.choices[0] : beat.choices?.find(option => option.next === savedNext);
-    node = beat.next ?? branch?.next;
+    const savedNext = savedPath?.[path.length];
+    const branch = beat.choices?.length === 1 ? beat.choices[0] : beat.choices?.find(option => option.next === (savedNext ?? activeNode));
+    // A save from before a choice was added can still restore the common ending without inventing an answer.
+    const previousNext = beat.previousNext;
+    const followedPreviousPath = previousNext && (savedNext === previousNext ||
+      (!savedNext && (!activeNode || isOnPreviousTail(story, previousNext, activeNode))));
+    node = beat.next ?? branch?.next ?? (followedPreviousPath ? previousNext : null);
   }
   return path;
 }

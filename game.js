@@ -248,7 +248,7 @@ function renderSideStory(day) {
   sideDialog.className = 'side-story ' + story.art;
   get('side-kicker').textContent = day + ' · ' + story.kind;
   get('side-title').textContent = story.title;
-  get('side-place').textContent = story.place;
+  get('side-place').textContent = beat.place ?? story.place;
   get('side-speaker').textContent = beat.speaker;
   get('side-copy').replaceChildren(...(beat.paragraphs ?? [beat.text]).map(text => {
     const paragraph = document.createElement('p');
