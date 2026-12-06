@@ -7,7 +7,7 @@ const sideStories = new Map([
 ]);
 
 function emptySideWeek() {
-  return { phase: 'choose', romance: null, encounter: null, completed: [], active: null };
+  return { phase: 'choose', romance: null, encounter: null, completed: [], active: null, seen: {} };
 }
 
 function startSideWeek(withRomance, random = Math.random) {
@@ -18,6 +18,21 @@ function startSideWeek(withRomance, random = Math.random) {
     id: campusEvents[Math.floor(random() * campusEvents.length)].id,
   } : null;
   return { ...emptySideWeek(), phase: romance ? 'notice' : 'play', romance, encounter };
+}
+
+function readSidePath(story, savedPath, activeNode) {
+  const path = [];
+  let node = story.start;
+  while (node) {
+    path.push(node);
+    if (node === activeNode) break;
+    const beat = story.nodes[node];
+    // Older saves remember the current node but not which ending a completed encounter showed.
+    const savedNext = savedPath?.[path.length] ?? activeNode;
+    const branch = beat.choices?.length === 1 ? beat.choices[0] : beat.choices?.find(option => option.next === savedNext);
+    node = beat.next ?? branch?.next;
+  }
+  return path;
 }
 
 function readSideWeek(value, hasProgress) {
@@ -31,22 +46,31 @@ function readSideWeek(value, hasProgress) {
     ? value.encounter : null;
   const assigned = ['personal', romance, encounter?.id].filter(Boolean);
   const completed = Array.isArray(value.completed) ? assigned.filter(id => value.completed.includes(id)) : [];
-  const active = value.active;
-  const activeStory = assigned.includes(active?.id) && !completed.includes(active.id) ? sideStories.get(active.id) : null;
+  const activeStory = assigned.includes(value.active?.id) && !completed.includes(value.active.id) ? sideStories.get(value.active.id) : null;
+  const active = activeStory && Object.hasOwn(activeStory.nodes, value.active.node) ? value.active : null;
+  const seen = Object.fromEntries([...completed, ...(active ? [active.id] : [])].map(id => {
+    const path = value.seen?.[id];
+    return [id, readSidePath(sideStories.get(id), Array.isArray(path) ? path : null, active?.id === id ? active.node : null)];
+  }));
   return {
     phase: value.phase === 'notice' && romance ? 'notice' : 'play',
     romance,
     encounter,
     completed,
-    active: activeStory && Object.hasOwn(activeStory.nodes, active.node) ? active : null,
+    active,
+    seen,
   };
 }
 
-function scheduledSideStory(side, day) {
+function sideStoriesForDay(side, day) {
   const today = [
     day === '周日' ? 'personal' : null,
     day === '周四' ? side.romance : null,
     day === side.encounter?.day ? side.encounter.id : null,
   ];
-  return today.find(id => id && !side.completed.includes(id));
+  return today.filter(Boolean);
+}
+
+function scheduledSideStory(side, day) {
+  return sideStoriesForDay(side, day).find(id => !side.completed.includes(id));
 }

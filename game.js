@@ -4,6 +4,7 @@ const modal = get('modal');
 const weekSetup = get('week-setup');
 const romanceNotice = get('romance-notice');
 const sideDialog = get('side-story');
+const historyDialog = get('history-dialog');
 const keys = ['1', '2', '3'];
 const icon = name => '<svg class="icon" aria-hidden="true"><use href="#' + name + '"/></svg>';
 
@@ -66,10 +67,6 @@ function save() {
   } catch {
     // Keep the current session playable.
   }
-}
-
-function applyChoice(stats, changes) {
-  return stats.map((value, i) => Math.max(0, Math.min(100, value + changes[i])));
 }
 
 function getStats(picks, scenes) {
@@ -139,21 +136,63 @@ function showSpeaker(name, tone) {
   get('dialogue-card').dataset.tone = tone;
 }
 
-function renderDialogue(scene, scenes) {
+function dialogueBeats(scene, scenes, picks) {
   const notes = Object.entries(scene.notes ?? {}).map(([id, options]) => {
     const previousChapter = scenes.findIndex(entry => entry.id === id);
-    return options[state.picks[previousChapter]];
+    return options[picks[previousChapter]];
   }).filter(Boolean);
   const lines = [{ speaker: '旁白', text: [scene.lines[0], ...notes].join(' '), tone: 'narration' }];
   if (scene.cue) lines.push({ ...scene.cue, tone: 'notice' });
   lines.push({ speaker: '我', text: scene.lines[1], tone: 'thought' });
+  return lines;
+}
 
-  const line = lines[state.dialogueStep];
+function openHistory() {
+  const { side, picks, reviewing, dialogueStep } = state;
+  const scenes = currentStory();
+  const groups = [];
+  for (const [index, scene] of scenes.entries()) {
+    if (index > picks.length) break;
+    if (scenes[index - 1]?.day !== scene.day) {
+      for (const id of sideStoriesForDay(side, scene.day)) {
+        const path = side.seen[id];
+        if (!path?.length) continue;
+        const story = sideStories.get(id);
+        const entries = path.flatMap((node, i) => {
+          const { speaker, text, paragraphs, choices } = story.nodes[node];
+          const result = [{ speaker, text: paragraphs ? paragraphs.join('\n\n') : text }];
+          const chosen = choices?.find(option => option.next === path[i + 1]);
+          if (chosen) result.push({ speaker: '我的选择', text: chosen.label });
+          return result;
+        });
+        groups.push({ title: story.title, day: scene.day, entries });
+      }
+    }
+    if (index < picks.length) {
+      const entries = dialogueBeats(scene, scenes, picks);
+      const [label, , reaction] = choiceFor(scene, picks[index]);
+      entries.push({ speaker: '我的选择', text: label }, { speaker: '选择之后', text: reaction });
+      groups.push({ title: scene.title, day: scene.day, entries });
+    } else if (!reviewing && side.phase === 'play' && !side.active) {
+      const entries = dialogueBeats(scene, scenes, picks).slice(0, dialogueStep + 1);
+      groups.push({ title: scene.title, day: scene.day, entries });
+    }
+  }
+  if (!reviewing && picks.length === scenes.length) {
+    const ending = currentEnding(getStats(picks, scenes));
+    groups.push({ title: '一周结束', day: '结局', entries: [{ speaker: ending.title, text: ending.line }] });
+  }
+  showStoryHistory(groups);
+}
+
+function renderDialogue(scene, scenes) {
+  const line = dialogueBeats(scene, scenes, state.picks)[state.dialogueStep];
   showSpeaker(line.speaker, line.tone);
   get('dialogue').textContent = line.text;
   const ready = state.dialogueStep === lastDialogueStep(scene);
   get('dialogue-next').hidden = ready;
   get('decision').hidden = !ready;
+  get('history-choice').hidden = !ready;
   if (!ready) return;
 
   get('decision-title').textContent = '接下来，怎么安排？';
@@ -165,8 +204,20 @@ function renderDialogue(scene, scenes) {
   ).join('');
 }
 
+function currentEnding(stats) {
+  return getWeekEnding(stats, state.edition === 'deadline' ? assignmentStatus() : 'unknown');
+}
+
+function awardEnding(scenes) {
+  if (state.reviewing || state.picks.length !== scenes.length) return false;
+  const { id } = currentEnding(getStats(state.picks, scenes));
+  if (state.unlocked.includes(id)) return false;
+  state.unlocked.push(id);
+  return true;
+}
+
 function renderEnding(stats, total) {
-  const ending = endings.find(entry => entry.matches(stats));
+  const ending = currentEnding(stats);
   const newEdition = state.edition === 'deadline';
   const setting = newEdition ? { art: 'night', place: '清华园 · 宿舍书桌', time: '23:59' } :
     { art: 'lake', place: '清华园 · 荷塘', time: '23:00' };
@@ -177,7 +228,7 @@ function renderEnding(stats, total) {
   get('decision-hint').textContent = '称号已收录至成就图鉴';
   const assignment = assignmentStatus() === 'missed' ? '作业未提交 · 平时分扣 ' + deadlinePenalty + ' 分' : '作业已提交 · 平时分 100 / 100';
   get('choices').innerHTML = '<div class="outcome">' + (newEdition ? assignment + '<br>' : '') +
-    '解锁条件 · <span>' + ending.hint + '</span></div>' +
+    '称号依据 · <span>' + ending.hint + '</span></div>' +
     '<div class="actions"><button class="primary" id="play-again">' +
     (newEdition ? '再过一周' : '体验 DDL 版') + '</button>' +
     '<button class="nav-button" id="ending-collection">' + icon('trophy') + '成就图鉴</button></div>';
@@ -230,6 +281,7 @@ function renderWeekDialogs(scenes) {
     const id = scheduledSideStory(side, day);
     if (id) {
       side.active = { id, node: sideStories.get(id).start };
+      side.seen[id] = [side.active.node];
       save();
     }
   }
@@ -252,6 +304,7 @@ function selectSideOption(event) {
   const next = button.dataset.sideNext;
   if (next) {
     side.active.node = next;
+    side.seen[side.active.id].push(next);
     save();
     renderSideStory(currentStory()[state.picks.length].day);
     return;
@@ -273,6 +326,7 @@ function render() {
   const changes = stats.map((value, i) => value - previous[i]);
   get('dialogue-next').hidden = true;
   get('decision').hidden = false;
+  get('history-choice').hidden = true;
 
   if (finished) {
     renderEnding(stats, scenes.length);
@@ -308,7 +362,7 @@ function render() {
 function advanceDialogue() {
   const scenes = currentStory();
   const scene = scenes[state.picks.length];
-  if (weekDialogOpen() || state.reviewing || !scene || state.dialogueStep >= lastDialogueStep(scene)) return;
+  if (historyDialog.open || weekDialogOpen() || state.reviewing || !scene || state.dialogueStep >= lastDialogueStep(scene)) return;
   state.dialogueStep++;
   save();
   renderDialogue(scene, scenes);
@@ -317,7 +371,7 @@ function advanceDialogue() {
 
 function choose(index) {
   const scene = currentStory()[state.picks.length];
-  if (weekDialogOpen() || state.reviewing || !scene?.choices[index] || deadlineBattle.open || state.dialogueStep !== lastDialogueStep(scene)) return;
+  if (historyDialog.open || weekDialogOpen() || state.reviewing || !scene?.choices[index] || deadlineBattle.open || state.dialogueStep !== lastDialogueStep(scene)) return;
   if (scene.deadline && index === 0) {
     openDeadlineBattle(scene, won => recordChoice(won ? index : failedBattle));
     return;
@@ -348,10 +402,7 @@ function advance() {
   if (!state.reviewing) return;
   const scenes = currentStory();
   state.reviewing = false;
-  if (state.picks.length === scenes.length) {
-    const ending = endings.find(entry => entry.matches(getStats(state.picks, scenes)));
-    if (!state.unlocked.includes(ending.id)) state.unlocked.push(ending.id);
-  }
+  awardEnding(scenes);
   save();
   render();
   focusChapter();
@@ -374,7 +425,7 @@ function showModal(kicker, title, body) {
 
 function showCollection() {
   showModal('已解锁 ' + state.unlocked.length + ' / ' + endings.length, '成就图鉴',
-    '<p>周日结算时，按图鉴顺序授予首个符合条件的称号。</p><div class="achievements">' +
+    '<p>周日会结合四项属性和 DDL 提交结果颁发称号。同时符合多项时，授予图鉴中靠前的一项。</p><div class="achievements">' +
     endings.map(ending => {
       const unlocked = state.unlocked.includes(ending.id);
       return '<article class="achievement' + (unlocked ? '' : ' locked') + '"><strong>' +
@@ -385,6 +436,7 @@ function showCollection() {
 
 get('start-with-romance').addEventListener('click', () => startWeek(true));
 get('start-without-romance').addEventListener('click', () => startWeek(false));
+['history-open', 'history-choice', 'side-history'].forEach(id => get(id).addEventListener('click', openHistory));
 get('confirm-romance').addEventListener('click', () => {
   if (state.side.phase !== 'notice') return;
   state.side.phase = 'play';
@@ -418,9 +470,11 @@ get('restart').addEventListener('click', () => {
 });
 get('close-modal').addEventListener('click', () => modal.close());
 document.addEventListener('keydown', event => {
-  if (modal.open || deadlineBattle.open || weekDialogOpen() || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (modal.open || historyDialog.open || deadlineBattle.open || weekDialogOpen() || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
   const index = keys.indexOf(event.key);
   if (index !== -1) choose(index);
 });
 
+// Reconcile the displayed result and the collection for completed saves from before the balance update.
+if (awardEnding(currentStory())) save();
 render();

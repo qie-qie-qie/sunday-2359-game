@@ -7,6 +7,17 @@ const attributes = [
 
 const initialStats = [50, 60, 55, 50];
 
+function applyChoice(stats, changes) {
+  return stats.map((value, index) => {
+    const change = changes[index];
+    // Leave room for later choices when a score is already near either end of the bar.
+    const approachingLimit = (change > 0 && value >= 80) || (change < 0 && value <= 20);
+    const weight = approachingLimit ? 0.22 : 0.45;
+    const magnitude = Math.max(1, Math.round(Math.abs(change) * weight));
+    return Math.max(0, Math.min(100, value + Math.sign(change) * magnitude));
+  });
+}
+
 const expandedStory = [
   {
     id: 'early-class', day: '周一', short: '早八', title: '早八倒计时', art: 'morning', place: '清华园 · 紫荆宿舍', time: '07:42',
@@ -49,7 +60,7 @@ const expandedStory = [
     choices: [
       ['让 AI 写完，扫一眼就提交', [3, 10, 6, -11], '提交页亮起绿勾。我关掉电脑才想起来，文中那篇参考资料好像根本搜不到。'],
       ['用 AI 理提纲，自己补推导、核对引用', [14, -7, -2, 10], '提纲省了开头的时间，查出处又花掉一半。23:53，最后一条引用终于对上了。'],
-      ['自己从头写，来不及就少答一题', [10, -19, -6, 3], '最后一题留了半页空白。合上电脑之前，我发现自己现在能讲清前两题为什么这么做。'],
+      ['自己从头写，来不及就少答一题', [18, -18, -5, 1], '最后一题留了半页空白。合上电脑之前，我发现自己现在能讲清前两题为什么这么做。'],
     ],
   },
   {
@@ -100,7 +111,7 @@ const expandedStory = [
     choices: [
       ['就地开电脑改报告，午饭路上解决', [8, -8, -3, 4], '洗衣机切到脱水程序时，我正好圈完报告里两处数据。走出洗衣房才想起来，早上那顿也吃得很敷衍。'],
       ['设好闹钟去吃饭，回来晾完衣服再走', [1, 7, 5, 7], '手机震动时还剩一口饭。我吃完才起身，到洗衣房刚好听见提示音。'],
-      ['照原计划走，衣服下课再回来取', [3, 3, -4, -6], '下课回来，衣服已经被放进一旁的筐里，湿成一团。外套口袋里忘拿的纸巾散得到处都是，我多花了十分钟清理。'],
+      ['照原计划走，衣服下课再回来取', [7, 3, -4, -6], '下课回来，衣服已经被放进一旁的筐里，湿成一团。外套口袋里忘拿的纸巾散得到处都是，我多花了十分钟清理。'],
     ],
   },
   {
@@ -200,35 +211,56 @@ const finalDeadline = {
 const deadlineStory = expandedStory.flatMap(scene => scene.id === 'screen-time' ? [earlyDeadline, scene] : [scene]).concat(finalDeadline);
 const earlyDeadlineIndex = deadlineStory.indexOf(earlyDeadline);
 
+const steadyMinimums = [67, 54, 55, 70];
+const steadyHint = steadyMinimums.map((minimum, i) => attributes[i].name + ' ≥ ' + minimum).join('、');
+
+function hasSteadyProfile(stats) {
+  return steadyMinimums.every((minimum, i) => stats[i] >= minimum);
+}
+
 const endings = [
   {
-    id: 'steady', title: '时间有余地', hint: '节奏掌控 ≥ 80，四项属性均 ≥ 60。',
+    id: 'steady', title: '时间有余地', hint: steadyHint + '。本局有 DDL 时须已提交。',
     line: '下周的日历里有几格是空的。你知道要先做什么，也知道什么时候可以合上电脑。',
-    matches: ([a, e, m, r]) => r >= 80 && Math.min(a, e, m) >= 60,
+    matches: (stats, submission) => (submission === 'submitted' || submission === 'unknown') && hasSteadyProfile(stats),
   },
   {
-    id: 'overdrive', title: '燃尽式学霸', hint: '学业进度 ≥ 85，精力储备 ≤ 35。',
-    line: '待办事项一项项消失。到了周日，最让你期待的提醒是手机自动建议的就寝时间。',
-    matches: ([a, e]) => a >= 85 && e <= 35,
+    id: 'missed', title: '这周漏了提交', hint: steadyHint + '，但本周 DDL 缺交。',
+    line: '这一周的大部分安排都有了着落，四份作业却留到了提交窗口关闭。下周的日历里，得专门留一段时间来确认提交。',
+    matches: (stats, submission) => submission === 'missed' && hasSteadyProfile(stats),
   },
   {
-    id: 'restored', title: '电量已回满', hint: '精力储备和心情指数均 ≥ 80。',
-    line: '这周有几道题还没弄明白。周日晚合上日历时，你难得有点期待明天醒来。',
-    matches: ([, e, m]) => e >= 80 && m >= 80,
+    id: 'overdrive', title: '燃尽式学霸', hint: '学业进度 ≥ 77，精力储备 ≤ 40。',
+    line: '这周大半精力都投进了课业。到了周日，你最期待手机响起的那条提醒，是系统建议的就寝时间。',
+    matches: ([academic, energy]) => academic >= 77 && energy <= 40,
   },
   {
-    id: 'deadline', title: '临期赶工人', hint: '节奏掌控 ≤ 45。',
+    id: 'restored', title: '电量已回满', hint: '精力储备和心情指数均 ≥ 72，节奏掌控 ≥ 35。',
+    line: '周日晚合上日历时，你难得有点期待明天醒来。手上的几件事，也有精神留到下一周接着做。',
+    matches: ([, energy, mood, rhythm]) => energy >= 72 && mood >= 72 && rhythm >= 35,
+  },
+  {
+    id: 'deadline', title: '临期赶工人', hint: '节奏掌控 ≤ 49。',
     line: '这周好几次，都是提醒响了才想起该动手。翻到下周那几格塞满的晚上，你想起了那些原本可以早点开始的事。',
-    matches: ([, , , r]) => r <= 45,
+    matches: ([, , , rhythm]) => rhythm <= 49,
   },
   {
-    id: 'scholar', title: '知识点收藏家', hint: '学业进度 ≥ 85，且未触发靠前的称号。',
+    id: 'scholar', title: '知识点收藏家', hint: '学业进度 ≥ 80。',
     line: '笔记边上多了几行自己的话。以后再遇到那道似曾相识的题，你大概能想起自己在哪一页卡过。',
-    matches: ([a]) => a >= 85,
+    matches: ([academic]) => academic >= 80,
   },
   {
-    id: 'survivor', title: '本周顺利存档', hint: '完成本周，且未触发其他称号。',
-    line: '有些安排赶上了，有些已经过期。周日的最后一条提醒消失以后，日历干干净净地翻了页。',
+    id: 'bright', title: '忙里有点开心', hint: '心情指数 ≥ 76。',
+    line: '这周的安排挤得挺紧。回想起来，还有好几个让你高兴起来的时刻。',
+    matches: ([, , mood]) => mood >= 76,
+  },
+  {
+    id: 'survivor', title: '本周已存档', hint: '完成本周，且未触发其他称号。',
+    line: '有些安排赶上了，有些已经过期。周日的最后一条提醒消失以后，日历翻到了下一周。',
     matches: () => true,
   },
 ];
+
+function getWeekEnding(stats, submission) {
+  return endings.find(ending => ending.matches(stats, submission));
+}

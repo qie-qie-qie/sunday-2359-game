@@ -6,14 +6,15 @@
 <meta name="theme-color" content="#100d1b">
 <meta name="description" content="在清华园安排一周日程，打倒作业小怪，在周日 23:59 前完成提交。">
 <title>周日23:59 · 清华园时间规划游戏</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <link rel="stylesheet" href="battle.css?v=4">
-<script defer src="story.js?v=5"></script>
+<script defer src="story.js?v=7"></script>
 <script defer src="if-scenes.js?v=6"></script>
 <script defer src="campus-event.js?v=6"></script>
-<script defer src="side-story.js?v=6"></script>
+<script defer src="side-story.js?v=7"></script>
 <script defer src="battle.js?v=5"></script>
-<script defer src="game.js?v=6"></script>
+<script defer src="history.js?v=7"></script>
+<script defer src="game.js?v=7"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbol-bank" aria-hidden="true">
@@ -37,6 +38,7 @@
       <div><div class="brand-name">周日23:59</div><div class="brand-sub" lang="en">SUNDAY DEADLINE</div></div>
     </div>
     <nav aria-label="游戏菜单">
+      <button class="nav-button" id="history-open" type="button" aria-haspopup="dialog" aria-controls="history-dialog"><svg class="icon" aria-hidden="true"><use href="#book"/></svg><span>剧情回看</span></button>
       <button class="nav-button" id="collection"><svg class="icon"><use href="#trophy"/></svg><span>成就图鉴</span><span id="collection-count" class="nav-count"></span></button>
       <button class="nav-button reset" id="restart"><svg class="icon"><use href="#back"/></svg><span>重新开始</span></button>
     </nav>
@@ -59,7 +61,13 @@
       </div>
     </section>
     <section class="decision" id="decision" aria-label="剧情选择">
-      <div class="decision-head"><h2 id="decision-title" tabindex="-1">接下来，怎么安排？</h2><span id="decision-hint">选择将影响角色属性</span></div>
+      <div class="decision-head">
+        <h2 id="decision-title" tabindex="-1">接下来，怎么安排？</h2>
+        <div class="decision-tools">
+          <span id="decision-hint">选择将影响角色属性</span>
+          <button class="history-shortcut" id="history-choice" type="button" aria-haspopup="dialog" aria-controls="history-dialog" hidden><svg class="icon" aria-hidden="true"><use href="#book"/></svg>剧情回看</button>
+        </div>
+      </div>
       <div id="choices" class="choices"></div>
     </section>
   </div>
@@ -95,7 +103,10 @@
 </dialog>
 <dialog id="side-story" class="side-story" aria-labelledby="side-title">
   <div class="side-hero">
-    <p class="eyebrow" id="side-kicker"></p>
+    <div class="side-hero-bar">
+      <p class="eyebrow" id="side-kicker"></p>
+      <button class="history-shortcut" id="side-history" type="button" aria-haspopup="dialog" aria-controls="history-dialog"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>剧情回看</button>
+    </div>
     <h2 id="side-title"></h2>
     <p id="side-place"></p>
   </div>
@@ -106,6 +117,15 @@
     </div>
     <div class="side-actions" id="side-actions"></div>
   </div>
+</dialog>
+<dialog id="history-dialog" class="history-dialog" aria-labelledby="history-title">
+  <header class="history-header">
+    <h2 id="history-title">剧情回看</h2>
+    <form method="dialog">
+      <button class="history-close" type="submit" aria-label="关闭剧情回看" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+    </form>
+  </header>
+  <div class="history-scroll" id="history-groups" tabindex="0" role="region" aria-label="本周已读剧情"></div>
 </dialog>
 <dialog id="modal" aria-labelledby="modal-title"><div class="modal-content">
   <button class="close-button" aria-label="关闭" id="close-modal"><svg class="icon"><use href="#close"/></svg></button>
