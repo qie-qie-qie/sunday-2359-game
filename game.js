@@ -8,10 +8,11 @@ const historyDialog = get('history-dialog');
 const keys = ['1', '2', '3'];
 const icon = name => '<svg class="icon" aria-hidden="true"><use href="#' + name + '"/></svg>';
 
-function storyFor(edition, picks) {
+function storyFor(edition, picks, legacySchedule) {
   if (edition === 'original') return originalStory;
-  if (edition === 'expanded') return expandedStory;
-  return picks[earlyDeadlineIndex] === 0 ? deadlineStory.slice(0, -1) : deadlineStory;
+  if (edition === 'expanded') return legacyExpandedStory;
+  const scenes = legacySchedule ? legacyDeadlineStory : deadlineStory;
+  return picks[earlyDeadlineIndex] === 0 ? scenes.slice(0, -1) : scenes;
 }
 
 function choiceFor(scene, pick) {
@@ -33,7 +34,10 @@ function readSave() {
       if (value.edition === 'deadline' || picks.length === 0 || (edition === 'expanded' && picks.length <= earlyDeadlineIndex)) {
         edition = 'deadline';
       }
-      const scenes = storyFor(edition, picks);
+      // Existing choices and the dialogue cursor are positional. Finish those weeks in the order they started.
+      const hasProgress = picks.length > 0 || (Number.isInteger(value.dialogueStep) && value.dialogueStep > 0);
+      const legacySchedule = typeof value.legacySchedule === 'boolean' ? value.legacySchedule : hasProgress;
+      const scenes = storyFor(edition, picks, legacySchedule);
       const valid = picks.length <= scenes.length && picks.every((pick, i) =>
         (Number.isInteger(pick) || pick === failedBattle) && Boolean(choiceFor(scenes[i], pick)));
       const reviewing = valid && picks.length > 0 && value.reviewing === true;
@@ -42,6 +46,7 @@ function readSave() {
         ? Math.max(0, Math.min(lastDialogueStep(scene), value.dialogueStep)) : 0;
       return {
         edition: valid ? edition : 'deadline',
+        legacySchedule: valid && legacySchedule,
         picks: valid ? picks : [],
         reviewing,
         dialogueStep,
@@ -52,13 +57,13 @@ function readSave() {
   } catch {
     // The current playthrough still works when the browser blocks storage.
   }
-  return { edition: 'deadline', picks: [], reviewing: false, dialogueStep: 0, unlocked: [], side: emptySideWeek() };
+  return { edition: 'deadline', legacySchedule: false, picks: [], reviewing: false, dialogueStep: 0, unlocked: [], side: emptySideWeek() };
 }
 
 let state = readSave();
 
 function currentStory() {
-  return storyFor(state.edition, state.picks);
+  return storyFor(state.edition, state.picks, state.legacySchedule);
 }
 
 function save() {
@@ -107,13 +112,18 @@ function showAssignment() {
 }
 
 function renderTimeline(scenes, chapter, completed) {
-  const lastSceneByDay = new Map(scenes.map((scene, i) => [scene.day, i]));
-  const completedDays = [...lastSceneByDay.values()].filter(index => index < completed).length;
-  get('week-progress').textContent = '已完成 ' + completedDays + ' / ' + lastSceneByDay.size + ' 天';
+  const days = new Map();
+  scenes.forEach((scene, index) => {
+    const entry = days.get(scene.day);
+    if (entry) entry.lastIndex = index;
+    else days.set(scene.day, { firstScene: scene, lastIndex: index });
+  });
+  const completedDays = [...days.values()].filter(entry => entry.lastIndex < completed).length;
+  get('week-progress').textContent = '已完成 ' + completedDays + ' / ' + days.size + ' 天';
   const activeScene = scenes[chapter];
-  get('timeline').innerHTML = originalStory.map(firstScene => {
+  get('timeline').innerHTML = [...days.values()].map(({ firstScene, lastIndex }) => {
     const current = activeScene?.day === firstScene.day;
-    const done = lastSceneByDay.get(firstScene.day) < completed;
+    const done = lastIndex < completed;
     const entry = current ? activeScene : firstScene;
     return '<li class="day' + (current ? ' current' : done ? ' done' : '') + '"' +
       (current ? ' aria-current="step"' : '') + '><span class="day-icon">' +
@@ -419,7 +429,7 @@ function advance() {
 
 function resetWeek() {
   if (modal.open) modal.close();
-  state = { ...state, edition: 'deadline', picks: [], reviewing: false, dialogueStep: 0, side: emptySideWeek() };
+  state = { ...state, edition: 'deadline', legacySchedule: false, picks: [], reviewing: false, dialogueStep: 0, side: emptySideWeek() };
   save();
   render();
   focusChapter();

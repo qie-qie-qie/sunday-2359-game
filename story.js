@@ -20,18 +20,6 @@ function applyChoice(stats, changes) {
 
 const expandedStory = [
   {
-    id: 'early-class', day: '周一', short: '早八', title: '早八倒计时', art: 'morning', place: '清华园 · 紫荆宿舍', time: '07:42',
-    lines: [
-      '这学期在清华最难赶的是周一的早八。闹钟响到第三遍，离上课只剩十八分钟，自行车还在紫荆楼下。',
-      '「骑快一点还来得及。问题是，我昨晚到底睡了几个小时？」',
-    ],
-    choices: [
-      ['掀开被子，骑车赶去上课', [12, -13, -3, 6], '铃响前一分钟坐下。我听懂了第一道例题，第二道开始只记得粉笔敲黑板的声音。'],
-      ['翘掉早八，关闹钟补觉', [-9, 19, 9, -6], '再睁眼是十点零七。脑子终于清楚了，课件却已经更新到我没见过的章节。'],
-      ['给自己十分钟洗漱，去赶后半节', [5, -4, 3, 8], '我从后门进去。黑板上的推导已经写到第三行，还好开头的题目没被擦掉。'],
-    ],
-  },
-  {
     id: 'notifications', added: true, day: '周一', short: '课程通知', title: '九个未读红点', art: 'night', place: '清华园 · 宿舍书桌', time: '19:16',
     lines: [
       '课程平台攒了九条未读通知。最上面是周二作业的补充要求，预览只显示半句。我刚打开一集剧，片头还没播完。',
@@ -41,6 +29,18 @@ const expandedStory = [
       ['把通知全看一遍，连课程附件也下载好', [8, -7, -3, 9], '逐条划过去，最后一份附件需要重新登录。等下载完，桌上的茶已经凉了，手机还停在片头。'],
       ['先追一集，未读红点明天再清', [-3, 5, 8, -8], '片尾响起来，平台又弹了一次。我把通知往上一划，给明天的自己留了一个红点。'],
       ['只记最近的截止时间，先把作业要求存下来', [4, 2, 2, 8], '我在日历里把提交时间往前拨了半小时，又截下格式要求。片头结束前，两个页面都关上了。'],
+    ],
+  },
+  {
+    id: 'early-class', day: '周二', short: '早八', title: '早八倒计时', art: 'morning', place: '清华园 · 紫荆宿舍', time: '07:42',
+    lines: [
+      '闹钟响到第三遍。离《大学生思想文化素养》上课只剩十八分钟，自行车还在紫荆楼下。',
+      '「骑快一点还来得及。问题是，我昨晚到底睡了几个小时？」',
+    ],
+    choices: [
+      ['掀开被子，骑车赶去上课', [12, -13, -3, 6], '铃响前一分钟坐下。第一个讨论案例还听得进去，翻到下一页时，我已经开始走神。'],
+      ['翘掉早八，关闹钟补觉', [-9, 19, 9, -6], '再睁眼是十点零七。脑子终于清楚了，课件却已经更新到我没见过的章节。'],
+      ['给自己十分钟洗漱，去赶后半节', [5, -4, 3, 8], '我从后门进去，课件已经翻到了第二个案例。好在黑板上的讨论题还没擦掉。'],
     ],
   },
   {
@@ -67,12 +67,12 @@ const expandedStory = [
     id: 'study-slot', day: '周三', short: '晚间空档', title: '空出来的九十分钟', art: 'library', place: '清华园 · 图书馆', time: '17:20',
     lines: [
       '晚饭提醒被我往后拖了两次。伸手翻书包，只摸到一块压碎的饼干和刚借来的书。',
-      '「还有九十分钟。补前两天落下的课，还是先去吃口热的？」',
+      '「还有九十分钟。补上落下的课，还是先去吃口热的？」',
     ],
     cue: { speaker: '图书馆预约', text: '你的座位预约将在 18:50 结束。' },
-    notes: { 'early-class': ['', '周一没去的那堂课，课件还停在第一页。'] },
+    notes: { 'early-class': ['', '我没去的那堂《大学生思想文化素养》，课件还停在第一页。'] },
     choices: [
-      ['留在图书馆，把落下的推导补完', [15, -12, -3, 6], '草稿上漏掉的两步终于接起来了。起身时，窗外已经黑了，晚饭还没吃。'],
+      ['留在图书馆，把落下的课堂笔记补完', [15, -12, -3, 6], '终于对着课件把漏掉的两段笔记补上了。起身时，窗外已经黑了，晚饭还没吃。'],
       ['去吃顿热饭，再绕荷塘走一圈', [-5, 12, 16, 1], '汤端上来的时候，我才发现手是凉的。走回去的路上，脑子里终于听不见提醒音了。'],
       ['设两个专注计时，中间出去吃点东西', [8, 1, 5, 12], '我只补了一半，但手机上留下了确切的断点。明天打开笔记，知道该从哪一行开始。'],
     ],
@@ -155,23 +155,29 @@ const expandedStory = [
     ],
   },
   {
-    id: 'next-week', day: '周日', short: '下周计划', title: '下周一，07:42', art: 'library', place: '清华园 · 图书馆', time: '20:33',
+    id: 'next-week', day: '周日', short: '下周计划', title: '下周二，07:42', art: 'library', place: '清华园 · 图书馆', time: '20:33',
     lines: [
-      '日历翻到下一周。周一的早八还是那个颜色，系统问我要不要重复上周的闹钟。',
+      '日历翻到下一周。《大学生思想文化素养》还是那个颜色，系统问我要不要重复早八的闹钟。',
       '「这次，从哪一件事开始改？」',
     ],
     notes: {
       parcel: ['我试着把每一趟路也填进日历，几格空白立刻就不见了。', '', '明天的日程里多了一项取件，这回我给它留了半小时。'],
     },
     choices: [
-      ['把下周的课和作业提前一格，今晚先预习', [13, -11, -2, 8], '我把第一页看完才设闹钟。明早的那道题至少见过一面，想到这儿，起床好像没那么费劲。'],
+      ['把下周的课和作业提前一格，今晚先预习', [13, -11, -2, 8], '我把下一次早八的讨论材料翻了一页，才设好闹钟。起码下次进教室时，知道要先翻哪一页。'],
       ['把今晚留给睡觉，闹钟只设一次', [-4, 18, 12, 2], '我把充电线插好，手机屏幕朝下。日历还有空白，枕头上也终于有了这一晚。'],
       ['只写三件必须做的事，给意外留时间', [6, 6, 5, 15], '删掉第四项以后，日历终于看得进去。明天的第一件事很具体：出门前，把水杯装满。'],
     ],
   },
 ];
 
-const originalStory = expandedStory.filter(scene => !scene.added);
+const [mondayNotifications, tuesdayEarlyClass, ...laterScenes] = expandedStory;
+const legacyExpandedStory = [
+  { ...tuesdayEarlyClass, day: '周一' },
+  mondayNotifications,
+  ...laterScenes.map(scene => scene.id === 'next-week' ? { ...scene, title: '下次早八，07:42' } : scene),
+];
+const originalStory = legacyExpandedStory.filter(scene => !scene.added);
 
 const deadlinePenalty = 10;
 const failedBattle = 'battle-failed';
@@ -208,7 +214,12 @@ const finalDeadline = {
   failure: ['挑战未完成', [0, -6, -5, -6], '进度条还在转，提交窗口已经关闭。平台把这批作业记为「未提交」，平时分扣了 ' + deadlinePenalty + ' 分。'],
 };
 
-const deadlineStory = expandedStory.flatMap(scene => scene.id === 'screen-time' ? [earlyDeadline, scene] : [scene]).concat(finalDeadline);
+function insertDeadlines(scenes) {
+  return scenes.flatMap(scene => scene.id === 'screen-time' ? [earlyDeadline, scene] : [scene]).concat(finalDeadline);
+}
+
+const deadlineStory = insertDeadlines(expandedStory);
+const legacyDeadlineStory = insertDeadlines(legacyExpandedStory);
 const earlyDeadlineIndex = deadlineStory.indexOf(earlyDeadline);
 
 const steadyMinimums = [67, 54, 55, 70];
