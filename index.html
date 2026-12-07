@@ -7,14 +7,16 @@
 <meta name="description" content="在清华园安排一周日程，打倒作业小怪，在周日 23:59 前完成提交。">
 <title>周日23:59 · 清华园时间规划游戏</title>
 <link rel="stylesheet" href="style.css?v=7">
-<link rel="stylesheet" href="battle.css?v=4">
+<link rel="stylesheet" href="battle.css?v=9">
 <script defer src="story.js?v=7"></script>
 <script defer src="if-scenes.js?v=8"></script>
 <script defer src="campus-event.js?v=6"></script>
 <script defer src="side-story.js?v=8"></script>
-<script defer src="battle.js?v=5"></script>
+<script defer src="battle-difficulty.js?v=9"></script>
+<script defer src="battle-ad.js?v=9"></script>
+<script defer src="battle.js?v=9"></script>
 <script defer src="history.js?v=7"></script>
-<script defer src="game.js?v=8"></script>
+<script defer src="game.js?v=9"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbol-bank" aria-hidden="true">
@@ -168,6 +170,17 @@
       </div>
       <p>点击战场可换列，也可以用战斗按钮或键盘操作。</p>
     </footer>
+  </div>
+</dialog>
+<dialog id="ddl-ad" aria-labelledby="ddl-ad-title" aria-describedby="ddl-ad-slogan">
+  <div class="ddl-ad-panel">
+    <header class="ddl-ad-header">
+      <h2 id="ddl-ad-title" tabindex="-1" autofocus>游戏内模拟广告</h2>
+      <div class="ddl-ad-timing"><span>自动返回</span><span role="timer"><strong id="ddl-ad-countdown">10</strong> 秒</span></div>
+    </header>
+    <p id="ddl-ad-slogan">大思教学哪家强，清华学堂找谢洋！</p>
+    <img id="ddl-ad-image" src="ddl-ad.png" width="1344" height="1386" alt="清华大学马克思主义学院的谢洋介绍截图">
+    <p id="ddl-ad-status" role="status"></p>
   </div>
 </dialog>
 </body>

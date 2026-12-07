@@ -373,7 +373,7 @@ function choose(index) {
   const scene = currentStory()[state.picks.length];
   if (historyDialog.open || weekDialogOpen() || state.reviewing || !scene?.choices[index] || deadlineBattle.open || state.dialogueStep !== lastDialogueStep(scene)) return;
   if (scene.deadline && index === 0) {
-    openDeadlineBattle(scene, won => recordChoice(won ? index : failedBattle));
+    openDeadlineBattle(scene, won => recordChoice(won ? index : failedBattle), () => completeAfterAd(scene, index));
     return;
   }
   recordChoice(index);
@@ -386,6 +386,15 @@ function recordChoice(pick) {
   save();
   render();
   get('continue').focus({ preventScroll: true });
+}
+
+function completeAfterAd(scene, pick) {
+  const last = state.picks.length - 1;
+  if (!state.reviewing || state.picks[last] !== failedBattle || currentStory()[last] !== scene) return false;
+  state.picks[last] = pick;
+  save();
+  render();
+  return true;
 }
 
 function focusChapter() {

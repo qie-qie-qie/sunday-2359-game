@@ -18,14 +18,13 @@ const openDeadlineBattle = (() => {
   const controls = [left, right, attack, dodge, skill, pauseButton];
 
   const courses = ['微积分', '线性代数', '程设', '写沟'];
-  const waves = [[0, 1, 2, 3], [2, 3, 0, 1], [3, 2, 1, 0]];
-  const laneCount = courses.length;
-  const duration = 48;
+  const laneCount = battleLaneCount;
+  const duration = 36;
   const maxHealth = 5;
   const attackRange = 45;
   const attackCooldown = .36;
   const dodgeCooldown = 2.6;
-  const skillCooldown = 13;
+  const skillCooldown = 18;
 
   let run;
   let frame;
@@ -53,8 +52,8 @@ const openDeadlineBattle = (() => {
     const remaining = Math.max(0, Math.ceil(duration - run.time));
     setText(element('battle-timer'), remaining + ' 秒');
     setText(element('battle-hp'), run.health + ' / ' + maxHealth);
-    setText(element('battle-kills'), run.kills + ' / ' + (waves.length * laneCount));
-    setText(element('battle-wave'), run.wave + 1 + ' / ' + waves.length);
+    setText(element('battle-kills'), run.kills + ' / ' + (battleWaveCount * laneCount));
+    setText(element('battle-wave'), run.wave + 1 + ' / ' + battleWaveCount);
     element('battle-timer').dataset.urgent = String(remaining <= 8);
     element('battle-hp').dataset.urgent = String(run.health <= 2);
     updateCooldown(dodge, run.dodgeReady, 'K');
@@ -92,37 +91,48 @@ const openDeadlineBattle = (() => {
     deadlineBattle.close();
   }
 
+  function returnToStory() {
+    closeBattle();
+    element('continue').focus({ preventScroll: true });
+  }
+
+  function showFailure(reason, adFailed = false) {
+    const copy = reason + (adFailed ? '广告图片加载失败，可重试。' : '') +
+      '看满 10 秒广告可跳过挑战。直接返回剧情的话，' + run.failureConsequence;
+    showMessage('挑战未完成', copy, '看广告跳过', async () => {
+      if (run?.phase !== 'result') return;
+      const current = run;
+      current.phase = 'ad';
+      const watched = await showBattleAd();
+      if (run !== current) return;
+      if (watched && current.onAdComplete()) {
+        returnToStory();
+        return;
+      }
+      current.phase = 'result';
+      showFailure(reason, !watched);
+    }, '返回剧情', returnToStory);
+    main.focus();
+  }
+
   function finish(won, reason) {
-    if (!run || run.phase === 'result') return;
+    if (!run || (run.phase !== 'running' && run.phase !== 'paused')) return;
     cancelAnimationFrame(frame);
     run.phase = 'result';
-    const title = won ? '提交成功' : '挑战未完成';
-    const copy = won ? '三波作业小怪全部击倒，四门课的作业已提交。' : reason + run.failureConsequence;
     run.onResult(won);
-    showMessage(title, copy, '返回剧情', () => {
-      closeBattle();
-      element('continue').focus({ preventScroll: true });
-    });
+    if (!won) {
+      showFailure(reason);
+      return;
+    }
+    showMessage('提交成功', '三波作业小怪全部击倒，四门课的作业已提交。', '返回剧情', returnToStory);
     main.focus();
   }
 
   function prepareWave(wave, time) {
     run.wave = wave;
     run.nextWaveAt = null;
-    run.monsters = waves[wave].map((course, lane) => {
-      const arrives = time + .2 + lane * .44;
-      const warning = 1.05 - wave * .07;
-      const reaches = arrives + 2.45 - wave * .23 + lane * .07;
-      return {
-        course, lane, arrives, reaches, warning,
-        health: course === 1 || (wave > 0 && course === 2) ? 2 : 1,
-        strikeAt: reaches + warning,
-        strikeUntil: 0,
-        staggerUntil: 0,
-        y: 15,
-      };
-    });
-    showFeedback('第 ' + (wave + 1) + ' 波入场。普攻只命中同列近身小怪。');
+    run.monsters = createBattleWave(wave, time);
+    showFeedback('第 ' + (wave + 1) + ' 波乱序入场。普攻只命中同列近身小怪。');
   }
 
   function spawn(monster) {
@@ -192,11 +202,11 @@ const openDeadlineBattle = (() => {
   function checkWave() {
     updateHUD();
     if (run.monsters.some(monster => monster.health > 0)) return;
-    if (run.wave === waves.length - 1) {
+    if (run.wave === battleWaveCount - 1) {
       finish(true);
       return;
     }
-    run.nextWaveAt = run.time + 1.15;
+    run.nextWaveAt = run.time + .85;
     showFeedback('第 ' + (run.wave + 1) + ' 波已击退，下一波即将入场。', 'skill');
   }
 
@@ -347,24 +357,24 @@ const openDeadlineBattle = (() => {
     event.preventDefault();
     if (run?.phase === 'running') pause();
     else if (run?.phase === 'paused') play();
-    else if (run?.phase === 'result') main.click();
-    else closeBattle();
+    else if (run?.phase === 'result') returnToStory();
+    else if (run?.phase === 'ready') closeBattle();
   });
 
-  return (scene, onResult) => {
+  return (scene, onResult, onAdComplete) => {
     if (deadlineBattle.open) return;
     const final = scene.deadline === 'final';
     const failureConsequence = final ? '这批作业记为未提交，平时分扣 ' + deadlinePenalty + ' 分。' :
       '周日 23:59 还有最后一次提交机会。';
     run = {
-      phase: 'ready', onResult, failureConsequence, time: 0, kills: 0, health: maxHealth, lane: 1, direction: 1,
+      phase: 'ready', onResult, onAdComplete, failureConsequence, time: 0, kills: 0, health: maxHealth, lane: 1, direction: 1,
       attackReady: 0, dodgeReady: 0, skillReady: 0, dodgeUntil: 0, guardUntil: 0, effectUntil: 0,
     };
     prepareWave(0, 0);
     updateHUD();
     element('battle-date').textContent = final ? '周日 23:59 · 最后提交' : '周三 · 提前提交';
     showMessage('击退三波作业小怪',
-      '普攻可命中同列亮框的小怪。看到地面预警就换列或闪避。技能「清空待办」打击全场，冷却 ' + skillCooldown + ' 秒。如果没能打完，' + failureConsequence,
+      '小怪会从不同列乱序落下。普攻可命中同列亮框的小怪，看到地面预警就换列或闪避。「清空待办」打击全场，冷却 ' + skillCooldown + ' 秒。失败后可以选择看广告跳过。',
       '开始挑战', play, '返回选项', closeBattle);
     deadlineBattle.showModal();
     main.focus();

@@ -34,6 +34,18 @@
 .battle-message p { color: #e6d5ee; font-size: .94rem; line-height: 1.55; margin: .36rem 0 .85rem }
 .battle-actions { display: flex; gap: .45rem; justify-content: center; flex-wrap: wrap }
 .battle-actions .nav-button { min-height: 44px }
+#ddl-ad { width: min(610px, calc(100% - 20px)); max-width: none; max-height: calc(100% - 20px); background: #221731 }
+#ddl-ad::backdrop { background: #0b0714e6 }
+.ddl-ad-panel { padding: clamp(.65rem, 3vw, 1.15rem); background: radial-gradient(ellipse at top left, #39254d, #221731 75%) }
+.ddl-ad-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .8rem }
+.ddl-ad-header h2 { margin: 0; color: #eee2f5; font: 700 clamp(1rem, 3vw, 1.2rem)/1.4 var(--serif) }
+.ddl-ad-timing { display: flex; align-items: center; gap: .45rem; padding: .26rem .5rem; border: 1px solid #896f87; border-radius: 6px; background: #32223f; color: #f4e0f1; font-size: .8125rem; white-space: nowrap }
+.ddl-ad-timing [role="timer"] { color: #ffe0b4 }
+#ddl-ad-countdown { display: inline-block; min-width: 2ch; text-align: right; font-size: 1.05rem; font-variant-numeric: tabular-nums }
+#ddl-ad-slogan { margin: .62rem 0 .75rem; color: #ffe0b4; text-align: center; text-wrap: balance; font: 750 clamp(1.2rem, 3.8vw, 1.65rem)/1.4 var(--serif) }
+#ddl-ad-image { display: block; width: auto; height: auto; max-width: 100%; max-height: min(66vh, 34rem); max-height: min(66dvh, 34rem); margin: 0 auto; object-fit: contain; background: #fff }
+#ddl-ad-status { margin: 0; color: #f2dced; font-size: .875rem; text-align: center }
+#ddl-ad-status:not(:empty) { margin-top: .6rem }
 .battle-controls { display: grid; gap: .5rem; margin-top: .6rem }
 .battle-controls p { color: #dccae6; font-size: .8125rem; line-height: 1.4; margin: 0 }
 .battle-control-buttons { display: grid; grid-template-columns: .85fr .85fr 1.2fr 1.2fr 1.35fr .85fr; grid-template-areas: "left right attack dodge skill pause"; gap: .4rem }
@@ -110,6 +122,9 @@
   .arena { height: clamp(185px, 45dvh, 330px) }
   .battle-panel { padding-block: .65rem }
   .battle-book { width: 36px; height: 33px; font-size: 1.35rem; margin-bottom: .25rem }
+}
+@media (max-height: 450px) {
+  #ddl-ad-image { max-height: max(4rem, calc(100vh - 10rem)); max-height: max(4rem, calc(100dvh - 10rem)) }
 }
 @media (prefers-reduced-motion: reduce) {
   .battle-spark, .battle-sweep { animation: none }
